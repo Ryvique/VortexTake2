@@ -1,0 +1,52 @@
+npm install @mercuryworkshop/proxy-bootstrap
+import http from "node:http";
+import express from "express";
+import { bootstrap } from "@mercuryworkshop/proxy-bootstrap";
+
+const { routeRequest, routeUpgrade } = await bootstrap();
+
+const app = express();
+app.use((req, res, next) => {
+	if (routeRequest(req, res)) return;
+	next();
+});
+
+// ...your existing routes and static files...
+
+const server = http.createServer(app);
+server.on("upgrade", (req, socket, head) => {
+	if (routeUpgrade(req, socket, head)) return;
+	// ...your own websocket handling, if any...
+	socket.destroy();
+});
+server.listen(3030, () => {
+	console.log("Server is running on port 3030");
+});
+import http from "node:http";
+import { bootstrap } from "@mercuryworkshop/proxy-bootstrap";
+
+const { routeRequest, routeUpgrade } = await bootstrap();
+
+const server = http.createServer((req, res) => {
+	if (routeRequest(req, res)) return;
+	// ...your handler...
+});
+server.on("upgrade", (req, socket, head) => {
+	if (!routeUpgrade(req, socket, head)) socket.destroy();
+});
+server.listen(3030, () => {
+	console.log("Server is running on port 3030");
+});
+<script src="/bootstrap-init.js"></script>
+
+<iframe id="proxy-frame"></iframe>
+
+<script type="module">
+	const controller = await initBootstrap();
+
+	const frame = controller.createFrame(document.getElementById("proxy-frame"), {
+		plugins: [new $scramjetUtils.HttpCachePlugin()],
+	});
+
+	frame.go("https://example.com");
+</script>
